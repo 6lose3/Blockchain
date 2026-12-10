@@ -2,6 +2,16 @@
 
 《区块链导论》第五组期末项目，延续期中《面向智能合约的可验证 AI 推理》。我们设计一套可独立部署、可由第三方接入的协议。应用可以发起推理订单，模型服务商可以接单并提交证明，智能合约根据验证结果结算。
 
+## 启动私有链
+
+先启动 Docker，再从仓库根目录运行下列命令。
+
+```sh
+node chain/network.mjs up
+```
+
+默认 RPC 为 `http://127.0.0.1:8545`，链 ID 为 `78441`。启动器生成四个 Besu QBFT 验证节点并等待它们互联出块。安装 Foundry 后，运行 `node chain/network.mjs demo` 可部署合约并发送一份本地测试订单。详见 [私有链运行说明](chain/README.md)。课程汇报入口为 [report/index.html](report/index.html)。
+
 ## 协议角色
 
 | 角色 | 职责 |
@@ -29,4 +39,4 @@
 - [`src/InferenceSettlement.sol`](src/InferenceSettlement.sol) 实现模型登记、订单托管、按模型验证、履约记账、超时退款及提款。使用 `forge build` 编译结算合约。Verifier 适配器须实现 [`IInferenceVerifier`](src/IInferenceVerifier.sol)。
 - [`demo/README.md`](demo/README.md) 提供 CPU 复跑说明。`go run ./cmd/cpu-demo -json results.json` 比较线性核验的开销和漏检率，包含同标签模型替换样例。
 
-完整 zkML Verifier、Router 与 Provider 服务和多节点私有链部署仍在设计中。`report/` 用于存放课程报告及素材。
+仓库包含四节点私有链启动器和透明验证器的链上演示脚本。完整 zkML Verifier 及独立 Router、Provider 服务仍在设计中。
