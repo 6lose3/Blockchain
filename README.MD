@@ -24,4 +24,9 @@
 - **私有链部署**。首版计划使用支持权限管理的 EVM 私有链，并提供可复现的网络配置、合约部署脚本和接入说明。协议格式和部署配置独立维护。各实例的交易权限由网络或合约配置决定。
 - **手写数字演示**。用真实证明展示指定模型履约付款，以及替换模型即使返回相同数字也无法通过该订单的校验。演示使用测试余额。
 
-目前处于协议设计阶段。模型、证明工具链和私有链客户端待选。`report/` 用于存放课程报告及素材。
+## 当前实现
+
+- [`src/InferenceSettlement.sol`](src/InferenceSettlement.sol) 实现模型登记、订单托管、按模型验证、履约记账、超时退款及提款。使用 `forge build` 编译结算合约。Verifier 适配器须实现 [`IInferenceVerifier`](src/IInferenceVerifier.sol)。
+- [`demo/README.md`](demo/README.md) 提供 CPU 复跑说明。`go run ./cmd/cpu-demo -json results.json` 比较线性核验的开销和漏检率，包含同标签模型替换样例。
+
+完整 zkML Verifier、Router 与 Provider 服务和多节点私有链部署仍在设计中。`report/` 用于存放课程报告及素材。
