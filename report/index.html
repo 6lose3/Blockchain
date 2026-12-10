@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="区块链导论第五组课程汇报，介绍可验证 AI 推理协议及随机投影的 CPU 实验。">
+  <title>可验证 AI 推理协议 · 区块链导论</title>
+  <link rel="icon" href="./assets/icons/shield-check.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./slides.css">
+  <script src="./assets/benchmark.js" defer></script>
+  <script src="./slides.js" defer></script>
+</head>
+<body>
+  <div class="presenter">
+    <header class="toolbar" aria-label="演示工具">
+      <div class="identity">
+        <img src="./assets/icons/shield-check.svg" alt="">
+        <span>区块链导论</span><span class="identity-group">第五组</span>
+      </div>
+      <div class="tool-actions" data-enhanced>
+        <button class="tool" type="button" id="overview-button" title="目录（O）"><img src="./assets/icons/layout-grid.svg" alt="">目录</button>
+        <button class="tool" type="button" id="fullscreen-button" title="全屏（F）" hidden><img src="./assets/icons/maximize.svg" alt=""><span id="fullscreen-label">全屏</span></button>
+      </div>
+    </header>
+
+    <main class="deck" id="deck" aria-label="课程汇报幻灯片">
+      <section class="slide cover" id="cover" data-title="封面" aria-labelledby="cover-title">
+        <div class="cover-text">
+          <p class="eyebrow">《区块链导论》课程汇报</p>
+          <h1 id="cover-title">可验证 AI<br>推理协议</h1>
+          <p class="cover-subtitle">随机投影的 CPU 开销与漏检率实验</p>
+          <p class="cover-meta">第五组 <span></span> 2026 年 12 月</p>
+        </div>
+        <img class="hero" src="./assets/inference-flow.svg" alt="推理订单通过验证器核验并交由链上结算的示意图">
+      </section>
+
+      <section class="slide" id="motivation" data-title="模型替换" aria-labelledby="motivation-title">
+        <header class="slide-head">
+          <p class="eyebrow">问题</p>
+          <h2 id="motivation-title">相同的预测标签，可能来自不同模型</h2>
+          <p>订单指定模型 A。用七段数字模板输入数字 7，比较两组输出。</p>
+        </header>
+        <div class="model-compare">
+          <article class="model model-primary">
+            <h3>订单指定模型 A</h3>
+            <div class="prediction"><strong>7</strong><div><span>预测标签</span><b>类别 7 的分数为 7</b></div></div>
+            <p class="verdict">通过模型 A 的精确校验</p>
+          </article>
+          <article class="model">
+            <h3>替换模型 B</h3>
+            <div class="prediction"><strong>7</strong><div><span>预测标签</span><b>类别 7 的分数为 8</b></div></div>
+            <p class="verdict">被模型 A 的精确校验拒绝</p>
+          </article>
+        </div>
+        <p class="slide-note">CPU 演示核对模型 A 的完整分数向量。</p>
+      </section>
+
+      <section class="slide" id="roles" data-title="协议角色" aria-labelledby="roles-title">
+        <header class="slide-head">
+          <p class="eyebrow">协议</p>
+          <h2 id="roles-title">四个角色独立接入同一套协议</h2>
+          <p>共享订单格式、合约接口和模型版本约定。</p>
+        </header>
+        <div class="role-grid">
+          <article class="role"><img src="./assets/icons/user-round.svg" alt=""><h3>User</h3><div><b>发起订单</b><p>指定模型、输入承诺与付款条件。</p></div></article>
+          <article class="role"><img src="./assets/icons/route.svg" alt=""><h3>Router</h3><div><b>发现服务</b><p>提供报价和接入地址。用户也可直连 Provider。</p></div></article>
+          <article class="role"><img src="./assets/icons/server.svg" alt=""><h3>Provider</h3><div><b>交付推理</b><p>执行模型计算，提交结果和绑定订单的证明。</p></div></article>
+          <article class="role"><img src="./assets/icons/shield-check.svg" alt=""><h3>Verifier</h3><div><b>验证证明</b><p>按订单模型选用验证密钥，校验输入及结果绑定。</p></div></article>
+        </div>
+        <p class="slide-note">接入方可自行实现兼容的客户端、Router 或 Provider。</p>
+      </section>
+
+      <section class="slide" id="flow" data-title="履约流程" aria-labelledby="flow-title">
+        <header class="slide-head">
+          <p class="eyebrow">协议</p>
+          <h2 id="flow-title">从创建订单到链上结算</h2>
+          <p>签名订单、推理证明和结算记录通过同一订单 ID 关联。</p>
+        </header>
+        <div class="flow-steps" aria-label="订单步骤">
+          <button class="flow-step" type="button" data-step="0"><span class="step-index">01</span><strong>创建并托管</strong><span class="step-actor">User</span></button>
+          <button class="flow-step" type="button" data-step="1"><span class="step-index">02</span><strong>推理并提交</strong><span class="step-actor">Provider</span></button>
+          <button class="flow-step" type="button" data-step="2"><span class="step-index">03</span><strong>验证并记账</strong><span class="step-actor">Verifier · 结算合约</span></button>
+        </div>
+        <div class="flow-details" aria-live="polite">
+          <div data-detail="0"><code>openOrder</code><p>User 签名并托管款项，订单固定模型版本、输入承诺、收款方和截止时间。</p></div>
+          <div data-detail="1"><code>fulfill</code><p>Provider 在链下接收输入并执行推理，提交输出及绑定订单的证明。</p></div>
+          <div data-detail="2"><code>verify</code><p>验证通过后为 Provider 记账。到期仍未履约的订单可以退回给原 User。</p></div>
+        </div>
+        <div class="slide-note note-actions">
+          <span>点击步骤或按右方向键逐步演示。</span>
+          <button class="inline-control" type="button" id="flow-play" aria-pressed="false"><img src="./assets/icons/play.svg" alt=""><span>播放流程</span></button>
+        </div>
+      </section>
+
+      <section class="slide" id="network" data-title="私有链职责" aria-labelledby="network-title">
+        <header class="slide-head">
+          <p class="eyebrow">部署</p>
+          <h2 id="network-title">私有链维护订单与资金状态</h2>
+          <p>各部署实例可独立设置网络接入权限，协议接口可复用。</p>
+        </header>
+        <div class="layer-grid">
+          <article class="layer"><h3><img src="./assets/icons/server.svg" alt="">链下执行</h3>
+            <ul><li>Router 负责发现服务和报价</li><li>User 向 Provider 交付原始输入</li><li>Provider 执行推理并生成证明</li></ul>
+          </article>
+          <article class="layer layer-chain"><h3><img src="./assets/icons/shield-check.svg" alt="">链上结算</h3>
+            <ul><li>登记模型版本与 Verifier</li><li>托管款项、验真、记账和退款</li><li>共识节点共同维护交易状态</li></ul>
+          </article>
+        </div>
+        <p class="slide-note">Verifier 校验推理证明，链节点负责共识和出块。</p>
+      </section>
+
+      <section class="slide" id="projection" data-title="随机投影" aria-labelledby="projection-title">
+        <header class="slide-head">
+          <p class="eyebrow">方法</p>
+          <h2 id="projection-title">把一批线性等式投影成一列</h2>
+          <p>先固定提交结果 Y，再独立抽取二元随机向量 r。</p>
+        </header>
+        <div class="method-grid">
+          <div class="method-copy">
+            <p class="formula-label">逐项重算</p><div class="formula">WX = Y</div>
+            <p class="formula-label">随机投影</p><div class="formula primary-formula">W(Xr) = Yr</div>
+            <p>每个批次都参与检查。独立检查 k 轮，错误结果全部通过的概率至多为 <strong>2<sup>−k</sup></strong>。</p>
+          </div>
+          <div class="projection-lab">
+            <h3>两条输出的教学算例</h3>
+            <p>模型的正确输出为 [4, 5]，提交结果为 [4, 6]。</p>
+            <div class="projection-controls" aria-label="二元挑战向量">
+              <span>挑战 r</span>
+              <button class="bit" type="button" data-bit="0" aria-label="切换第一位" aria-pressed="true">1</button>
+              <button class="bit" type="button" data-bit="1" aria-label="切换第二位" aria-pressed="false">0</button>
+              <button class="inline-control" id="random-challenge" type="button">随机生成</button>
+            </div>
+            <div class="projection-calculation"><span>W(Xr) <b id="projection-expected">4</b></span><span>Yr <b id="projection-submitted">4</b></span></div>
+            <p id="projection-verdict" class="projection-verdict" role="status">投影相等。本轮漏检了第二项错误。</p>
+          </div>
+        </div>
+        <p class="slide-note">算法参考 <a href="https://ocw.mit.edu/courses/6-046j-design-and-analysis-of-algorithms-spring-2015/resources/lecture-6-randomization-and-matrix-multiplication/" target="_blank" rel="noopener">MIT 6.046J 第 6 讲</a></p>
+      </section>
+
+      <section class="slide" id="setup" data-title="CPU 实验设置" aria-labelledby="setup-title">
+        <header class="slide-head">
+          <p class="eyebrow">实验</p>
+          <h2 id="setup-title">分别测量 CPU 开销与漏检率</h2>
+          <p>Windows x64 · Intel Core i9-13900H · Go 1.26.0 · 单线程</p>
+        </header>
+        <div class="setup-grid">
+          <article><h3>CPU 校验耗时</h3><strong>64 × 128</strong><p>权重矩阵尺寸，批大小为 8、32、128。</p><p>正确批次重复测量 11 个窗口，报告每批耗时中位数。</p></article>
+          <article><h3>漏检率观察</h3><strong>50,000</strong><p>每个轮数各运行相同数量的正确和错误批次。</p><p>错误批次改动一项分数，报告漏检次数和 95% Wilson 区间。</p></article>
+        </div>
+        <p class="slide-note">有限域 F<sub>65521</sub>，随机种子 20261210。</p>
+      </section>
+
+      <section class="slide" id="timing" data-title="CPU 耗时结果" aria-labelledby="timing-title">
+        <header class="slide-head">
+          <p class="eyebrow">实验结果</p>
+          <h2 id="timing-title">大批次能分摊每轮投影开销</h2>
+          <p>比较逐项重算与随机投影的每批 CPU 耗时中位数。</p>
+        </header>
+        <div class="timing-tools">
+          <div class="legend"><span><i class="exact-swatch"></i>逐项重算</span><span><i class="projection-swatch"></i>随机投影</span></div>
+          <div class="segments" id="timing-rounds" aria-label="选择投影轮数">
+            <button type="button" data-rounds="1" aria-pressed="false">1 轮</button><button type="button" data-rounds="4" aria-pressed="false">4 轮</button>
+            <button type="button" data-rounds="8" aria-pressed="false">8 轮</button><button type="button" data-rounds="16" aria-pressed="true">16 轮</button>
+          </div>
+        </div>
+        <div class="chart" id="timing-chart" aria-label="不同批大小下的每批耗时，单位微秒"></div>
+        <div class="timing-note" id="timing-note" role="status">128 条一批、16 轮时，434.31 → 172.58 μs，耗时减少 60.3%。</div>
+      </section>
+
+      <section class="slide" id="accuracy" data-title="漏检率结果" aria-labelledby="accuracy-title">
+        <header class="slide-head">
+          <p class="eyebrow">实验结果</p>
+          <h2 id="accuracy-title">轮数增加，观察漏检率下降</h2>
+          <p>每个轮数测试 50,000 个错误批次。点击轮数查看对应结果。</p>
+        </header>
+        <div class="accuracy-grid">
+          <div class="accuracy-table-wrap">
+            <table class="accuracy-table">
+              <caption class="visually-hidden">各轮数下的实测漏检率和理论概率上界</caption>
+              <thead><tr><th scope="col">轮数</th><th scope="col">漏检次数</th><th scope="col">实测漏检率</th><th scope="col">理论上界</th></tr></thead>
+              <tbody id="accuracy-body"></tbody>
+            </table>
+          </div>
+          <div class="accuracy-detail" id="accuracy-detail" aria-live="polite">
+            <p id="accuracy-label">16 轮投影</p><strong id="accuracy-rate">0.0020%</strong>
+            <p id="accuracy-count">50,000 次错误核验中漏检 1 次。</p>
+            <p id="accuracy-interval">95% 区间 0.0004%–0.0113%</p>
+          </div>
+        </div>
+        <p class="slide-note">五档轮数合计 250,000 次正确批次核验，观察到 0 次误拒。</p>
+      </section>
+
+      <section class="slide closing" id="summary" data-title="结论与后续" aria-labelledby="summary-title">
+        <header class="slide-head">
+          <p class="eyebrow">结论</p>
+          <h2 id="summary-title">开销与漏检率需要一起选定</h2>
+          <p>用批大小和可接受的漏检概率选择投影轮数。</p>
+        </header>
+        <div class="findings">
+          <div><strong>60.3%</strong><p>128 条一批，16 轮时 CPU 校验耗时降幅</p></div>
+          <div><strong>1 / 50,000</strong><p>16 轮时观察到的错误批次漏检数</p></div>
+        </div>
+        <div class="boundary"><b>测量范围</b><p>本次实测覆盖线性核验内核。完整 zkML 证明开销、链上 gas 和订单端到端时延待实测。</p></div>
+        <p class="slide-note"><a href="../demo/README.md">CPU 复跑说明</a><span aria-hidden="true"> · </span><a href="../protocol/v0.md">协议 v0</a><span aria-hidden="true"> · </span><a href="../demo/results-windows-amd64.json">原始实验数据</a></p>
+      </section>
+    </main>
+
+    <footer class="navigator" data-enhanced aria-label="翻页控制">
+      <div class="shortcuts"><kbd>←</kbd> <kbd>→</kbd> 翻页 <span class="shortcut-extra"><kbd>F</kbd> 全屏</span></div>
+      <div class="meter"><span id="page-label" aria-live="polite">01 / 10</span><progress id="page-progress" max="10" value="1" aria-label="汇报进度"></progress></div>
+      <div class="nav-actions">
+        <button id="previous" type="button" class="tool icon-button" aria-label="上一页"><img src="./assets/icons/arrow-left.svg" alt=""></button>
+        <button id="next" type="button" class="tool icon-button next" aria-label="下一页"><img src="./assets/icons/arrow-right.svg" alt=""></button>
+      </div>
+    </footer>
+  </div>
+
+  <dialog id="overview" aria-labelledby="overview-title">
+    <div class="dialog-head"><h2 id="overview-title">汇报目录</h2><form method="dialog"><button class="tool" type="submit">关闭</button></form></div>
+    <ol id="overview-list"></ol>
+  </dialog>
+</body>
+</html>
